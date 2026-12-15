@@ -18,7 +18,7 @@
             overflow-x: hidden;
         }
 
-        /* Neumorphic Shadows matching your screenshot */
+        /* Neumorphic Shadows */
         .neu-pill {
             background: #eef3f8;
             box-shadow: 6px 6px 14px #c8d0d8, -6px -6px 14px #ffffff;
@@ -85,6 +85,30 @@
         .animate-pop {
             animation: popScale 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
         }
+
+        /* Smooth Marquee / News Ticker Animation */
+        .ticker-wrap {
+            overflow: hidden;
+            white-space: nowrap;
+            position: relative;
+            flex: 1;
+            mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);
+            -webkit-mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);
+        }
+        .ticker-move {
+            display: inline-flex;
+            align-items: center;
+            gap: 2.5rem;
+            padding-left: 100%;
+            animation: tickerScroll 38s linear infinite;
+        }
+        .ticker-wrap:hover .ticker-move {
+            animation-play-state: paused;
+        }
+        @keyframes tickerScroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-100%); }
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between items-center py-5 px-4 select-none">
@@ -102,7 +126,7 @@
         </div>
     </div>
 
-    <!-- Top Brand Header (Exact Match to Screenshot) -->
+    <!-- Top Brand Header -->
     <header class="w-full max-w-md flex flex-col items-center">
         <div class="flex items-center gap-2.5">
             <div class="w-9 h-9 rounded-xl border-2 border-emerald-600 flex items-center justify-center bg-emerald-50 shadow-sm">
@@ -116,18 +140,20 @@
             INSTITUTIONAL SMART YIELD
         </p>
 
-        <!-- Live Status Pill Bar -->
-        <div class="w-full neu-pill rounded-full px-3 py-2 mt-4 flex items-center justify-between">
-            <span class="bg-emerald-100/90 text-emerald-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
-                <i class="fas fa-bolt text-[10px]"></i> <span id="liveText">LIVE</span>
+        <!-- Live Activity News Ticker Bar -->
+        <div class="w-full neu-pill rounded-full px-3 py-2 mt-4 flex items-center gap-2.5">
+            <span class="bg-emerald-100/90 text-emerald-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1.5 shrink-0">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
+                <span id="liveText">LIVE</span>
             </span>
-            <span id="syncText" class="text-xs font-medium text-slate-600 pr-2 truncate">
-                Syncing verified blocks...
-            </span>
+            <div class="ticker-wrap">
+                <div id="newsTickerContent" class="ticker-move text-xs font-semibold text-slate-600">
+                    <!-- Dynamic Ticker Items Loaded via JS -->
+                </div>
+            </div>
         </div>
     </header>
-
-    <!-- Main Circular Neumorphic Card -->
+        <!-- Main Circular Neumorphic Card -->
     <main class="my-6 flex items-center justify-center w-full">
         <div id="circularCard" class="neu-circle-outer w-[345px] h-[345px] sm:w-[375px] sm:h-[375px] rounded-full flex flex-col items-center justify-center p-8 transition-all duration-300">
             
@@ -160,7 +186,7 @@
                         <label id="identifierLabel" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 ml-3 mb-1">
                             MOBILE NUMBER
                         </label>
-                        <input type="text" id="identifierInput" required placeholder="03001234567"
+                        <input type="tel" id="identifierInput" required placeholder="03001234567"
                             class="neu-input w-full px-4 py-2.5 rounded-full text-xs font-semibold text-slate-700 placeholder-slate-400 focus:outline-none">
                     </div>
 
@@ -198,7 +224,7 @@
                 </div>
             </div>
 
-            <!-- VIEW 2: SUCCESS STATE (Exact Match to Screenshot 1) -->
+            <!-- VIEW 2: SUCCESS STATE -->
             <div id="successView" class="hidden flex-col items-center justify-center text-center animate-pop">
                 <div class="neu-success-badge w-20 h-20 rounded-full flex items-center justify-center mb-5">
                     <i class="fas fa-check text-3xl text-emerald-600 drop-shadow-sm"></i>
@@ -209,7 +235,8 @@
 
         </div>
     </main>
-        <!-- Clean Professional Footer (No security algorithm names shown) -->
+
+    <!-- Clean Professional Footer -->
     <footer class="w-full max-w-md text-center space-y-1">
         <div class="flex items-center justify-center gap-1.5 text-[11px] font-semibold text-slate-600">
             <i class="fas fa-shield-alt text-emerald-600"></i>
@@ -273,7 +300,7 @@
         </div>
     </div>
 
-    <!-- REGISTER MODAL -->
+        <!-- REGISTER MODAL -->
     <div id="registerModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
         <div class="bg-[#eef3f8] border border-white rounded-3xl max-w-sm w-full p-6 shadow-2xl">
             <div class="flex items-center justify-between mb-4">
@@ -316,29 +343,76 @@
             collection, 
             query, 
             where, 
-            getDocs 
+            getDocs,
+            orderBy,
+            limit,
+            onSnapshot
         } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-        // 1. अपनी Firebase Configuration यहाँ डालें
+        // 1. Your Live Firebase Configuration
         const firebaseConfig = {
-            apiKey: "YOUR_API_KEY",
-            authDomain: "YOUR_PROJECT.firebaseapp.com",
-            projectId: "YOUR_PROJECT_ID",
-            storageBucket: "YOUR_PROJECT.appspot.com",
-            messagingSenderId: "YOUR_SENDER_ID",
-            appId: "YOUR_APP_ID"
+            apiKey: "AIzaSyC5WDKiPz7wLuducqfp5MckEM1-7Wrz5tY",
+            authDomain: "volt-wealth-app.firebaseapp.com",
+            databaseURL: "https://volt-wealth-app-default-rtdb.firebaseio.com",
+            projectId: "volt-wealth-app",
+            storageBucket: "volt-wealth-app.firebasestorage.app",
+            messagingSenderId: "193045788778",
+            appId: "1:193045788778:web:f2174c3ed696bf5246b213",
+            measurementId: "G-ZJ2ZTT3ZEB"
         };
 
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
         const db = getFirestore(app);
+        const rtdb = getDatabase(app);
 
-        // 2. CEO Credentials & Redirect URLs
-        const CEO_EMAIL = "ceo@gmail.com"; // <-- यहाँ CEO का असली Gmail लिखें जो Firebase में है
-        const CEO_PAGE_URL = "ceo-dashboard.html";
+        // 2. Redirect URLs (Silent Admin Detection)
+        // Admin email Firestore میں 'admins' کلیکشن یا 'users' ڈاکومنٹ میں role: "admin" / "ceo" یا settings/admin سے خودکار چیک ہوگی
+        const ADMIN_PAGE_URL = "ceo-dashboard.html";
         const USER_PAGE_URL = "dashboard.html";
 
-        // 3. Silent Background Security (3 Attempts Lockout)
+        // 3. Live News Ticker Data (Deposits, Withdrawals, Plans, Lucky Spin Rewards)
+        const defaultTickerItems = [
+            "💰 Kamran A. (0304***891) deposited Rs. 15,000 via JazzCash",
+            "🏦 Ayesha K. (0312***402) withdrew Rs. 8,400 successfully",
+            "🚀 Zubair M. (0345***719) activated VIP Institutional Plan-3",
+            "🎡 Bilal R. (0300***115) spun Lucky Wheel & won Rs. 1,500 Bonus!",
+            "💰 Tariq H. (0321***634) deposited Rs. 25,000 via EasyPaisa",
+            "🏦 Sanaullah (0333***920) withdrew Rs. 12,200 instantly",
+            "🎡 Usman G. (0308***551) won Rs. 500 Cash Reward in Daily Spin!",
+            "🚀 Nadia S. (0315***278) upgraded to Smart Yield Pro Plan"
+        ];
+
+        function renderTicker(items) {
+            const container = document.getElementById("newsTickerContent");
+            if (!container) return;
+            // Repeat list twice for seamless continuous loop
+            const combined = [...items, ...items];
+            container.innerHTML = combined.map(text => `
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="text-slate-700">${text}</span>
+                    <span class="text-emerald-500 font-bold">•</span>
+                </span>
+            `).join("");
+        }
+
+        // Load default items immediately
+        renderTicker(defaultTickerItems);
+
+        // Also listen to Firebase Realtime DB 'live_ticker' or Firestore 'activities' if configured
+        try {
+            const tickerRef = ref(rtdb, 'live_ticker');
+            onValue(tickerRef, (snapshot) => {
+                if (snapshot.exists()) {
+                    const data = snapshot.val();
+                    const list = Array.isArray(data) ? data : Object.values(data);
+                    if (list.length > 0) renderTicker(list);
+                }
+            });
+        } catch (_) {}
+
+        // 4. Silent Background Security (3 Attempts Lockout)
         const MAX_TRIES = 3;
         const GUARD_KEY = "_vw_session_lock_state";
 
@@ -373,22 +447,19 @@
             return false;
         }
 
-        // Check lock status immediately on page load
         checkIfLocked();
 
-        // 4. Trigger Bomb/Confetti Burst + Success Checkmark + Redirect
+        // 5. Trigger Confetti Burst + Success Checkmark + Redirect
         function triggerSuccessSequence(redirectUrl) {
             const spinner = document.getElementById("spinnerRing");
             const loginView = document.getElementById("loginView");
             const successView = document.getElementById("successView");
 
-            // Stop circular ring & switch to Success View
             spinner.classList.add("hidden");
             loginView.classList.add("hidden");
             successView.classList.remove("hidden");
             successView.classList.add("flex");
 
-            // Confetti Explosion (بم پھٹنے والا اسٹائل)
             if (typeof confetti === "function") {
                 confetti({
                     particleCount: 95,
@@ -398,13 +469,59 @@
                 });
             }
 
-            // Redirect after showing Success screen
             setTimeout(() => {
                 window.location.href = redirectUrl;
-            }, 1800);
+            }, 1600);
         }
 
-        // 5. Handle Login Submission (Supports both Mobile & Gmail)
+        // Helper: Normalize Pakistani phone formats (0300... <-> +92300...)
+        function getPhoneVariants(raw) {
+            const cleaned = raw.replace(/\s+/g, '');
+            const variants = [cleaned];
+            if (cleaned.startsWith('03') && cleaned.length === 11) {
+                variants.push('+92' + cleaned.slice(1));
+            } else if (cleaned.startsWith('+92') && cleaned.length === 13) {
+                variants.push('0' + cleaned.slice(3));
+            }
+            return variants;
+        }
+
+        // Helper: Silently verify if logged-in user is Admin/CEO from Firestore/RTDB
+        async function checkIsAdminUser(user) {
+            const email = (user.email || "").toLowerCase();
+            try {
+                // Check 1: users/{uid} document role
+                const userDoc = await getDoc(doc(db, "users", user.uid));
+                if (userDoc.exists()) {
+                    const data = userDoc.data();
+                    if (data.role === "admin" || data.role === "ceo" || data.isAdmin === true) {
+                        return true;
+                    }
+                }
+
+                // Check 2: admins/{uid} or admins/{email}
+                const adminByUid = await getDoc(doc(db, "admins", user.uid));
+                if (adminByUid.exists()) return true;
+
+                const adminByEmail = await getDoc(doc(db, "admins", email));
+                if (adminByEmail.exists()) return true;
+
+                // Check 3: settings/adminConfig or config/admin document storing adminEmail
+                const configDoc = await getDoc(doc(db, "settings", "admin"));
+                if (configDoc.exists()) {
+                    const cfg = configDoc.data();
+                    if ((cfg.email && cfg.email.toLowerCase() === email) || 
+                        (cfg.adminEmail && cfg.adminEmail.toLowerCase() === email)) {
+                        return true;
+                    }
+                }
+            } catch (e) {
+                console.warn("Role check note:", e.message);
+            }
+            return false;
+        }
+
+               // 6. Handle Login Submission (Supports both Mobile & Gmail + Silent Admin)
         document.getElementById("loginForm").addEventListener("submit", async (e) => {
             e.preventDefault();
             if (checkIfLocked()) return;
@@ -415,7 +532,6 @@
             const signInBtn = document.getElementById("signInBtn");
             const spinner = document.getElementById("spinnerRing");
 
-            // Start circular rotating border animation
             document.getElementById("inlineAlert").classList.add("hidden");
             signInBtn.disabled = true;
             spinner.classList.remove("hidden");
@@ -425,7 +541,8 @@
 
                 // If user selected Mobile Number, find linked Gmail from Firestore 'users' collection
                 if (mode === "mobile") {
-                    const q = query(collection(db, "users"), where("mobile", "==", identifier));
+                    const phoneVariants = getPhoneVariants(identifier);
+                    const q = query(collection(db, "users"), where("mobile", "in", phoneVariants));
                     const snap = await getDocs(q);
                     if (snap.empty) {
                         throw new Error("Mobile number not registered");
@@ -435,22 +552,15 @@
 
                 // Sign in via Firebase Auth
                 const cred = await signInWithEmailAndPassword(auth, emailToLogin, password);
-                const loggedEmail = cred.user.email.toLowerCase();
 
                 // Reset failed attempts on success
                 window.unlockSessionGuard();
 
-                // Check if CEO
-                let isCEO = (loggedEmail === CEO_EMAIL.toLowerCase());
-                if (!isCEO) {
-                    const userDoc = await getDoc(doc(db, "users", cred.user.uid));
-                    if (userDoc.exists() && userDoc.data().role === "ceo") {
-                        isCEO = true;
-                    }
-                }
+                // Silently check if this account is the stored Admin/CEO
+                const isAdmin = await checkIsAdminUser(cred.user);
 
                 // Play Confetti + Success Checkmark + Redirect
-                triggerSuccessSequence(isCEO ? CEO_PAGE_URL : USER_PAGE_URL);
+                triggerSuccessSequence(isAdmin ? ADMIN_PAGE_URL : USER_PAGE_URL);
 
             } catch (err) {
                 spinner.classList.add("hidden");
@@ -471,11 +581,11 @@
             }
         });
 
-        // 6. Register New User (Stores Mobile + Gmail mapping in Firestore)
+        // 7. Register New User (Stores Mobile + Gmail mapping in Firestore)
         document.getElementById("registerForm").addEventListener("submit", async (e) => {
             e.preventDefault();
             const mobile = document.getElementById("regMobile").value.trim();
-            const email = document.getElementById("regEmail").value.trim();
+            const email = document.getElementById("regEmail").value.trim().toLowerCase();
             const pass = document.getElementById("regPassword").value;
             const statusEl = document.getElementById("regStatus");
 
@@ -483,8 +593,9 @@
                 const cred = await createUserWithEmailAndPassword(auth, email, pass);
                 await setDoc(doc(db, "users", cred.user.uid), {
                     mobile: mobile,
-                    email: email.toLowerCase(),
-                    role: email.toLowerCase() === CEO_EMAIL.toLowerCase() ? "ceo" : "user",
+                    email: email,
+                    role: "user",
+                    balance: 0,
                     createdAt: new Date().toISOString()
                 });
 
@@ -499,7 +610,7 @@
             }
         });
 
-            // 7. Forgot Password via Gmail Link
+        // 8. Forgot Password via Gmail Link
         window.handleEmailReset = async function() {
             const email = document.getElementById("resetEmailInput").value.trim();
             const statusEl = document.getElementById("modalStatus");
@@ -518,7 +629,7 @@
             }
         };
 
-        // 8. Forgot Password via Phone OTP
+        // 9. Forgot Password via Phone OTP
         let confirmationResult = null;
         window.handleSendOTP = async function() {
             const phone = document.getElementById("resetPhoneInput").value.trim();
@@ -581,8 +692,7 @@
                 forgot: "Forgot?",
                 register: "Register Here",
                 successTitle: "Success!",
-                successSub: "Login Successfully",
-                syncText: "Syncing verified blocks..."
+                successSub: "Login Successfully"
             },
             ur: {
                 loginTitle: "لاگ ان",
@@ -595,8 +705,7 @@
                 forgot: "پاس ورڈ بھول گئے؟",
                 register: "رجسٹر کریں",
                 successTitle: "کامیابی!",
-                successSub: "لاگ ان کامیاب ہو گیا",
-                syncText: "تصدیق شدہ بلاکس منسلک ہو رہے ہیں..."
+                successSub: "لاگ ان کامیاب ہو گیا"
             },
             hi: {
                 loginTitle: "लॉगिन",
@@ -609,8 +718,7 @@
                 forgot: "भूल गए?",
                 register: "यहाँ रजिस्टर करें",
                 successTitle: "सफलता!",
-                successSub: "लॉगिन सफल रहा",
-                syncText: "सत्यापित ब्लॉक सिंक हो रहे हैं..."
+                successSub: "लॉगिन सफल रहा"
             },
             ar: {
                 loginTitle: "تسجيل الدخول",
@@ -623,12 +731,11 @@
                 forgot: "نسيت كلمة المرور؟",
                 register: "سجل هنا",
                 successTitle: "نجاح!",
-                successSub: "تم تسجيل الدخول بنجاح",
-                syncText: "مزامنة الكتل الموثقة..."
+                successSub: "تم تسجيل الدخول بنجاح"
             }
         };
 
-        function changeLanguage(lang) {
+            function changeLanguage(lang) {
             currentLang = lang;
             const t = translations[lang];
             document.getElementById("loginTitle").textContent = t.loginTitle;
@@ -640,7 +747,6 @@
             document.getElementById("registerLink").textContent = t.register;
             document.getElementById("successTitle").textContent = t.successTitle;
             document.getElementById("successSub").textContent = t.successSub;
-            document.getElementById("syncText").textContent = t.syncText;
             toggleLoginMode(currentMode);
         }
 

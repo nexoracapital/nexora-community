@@ -18,7 +18,6 @@
             overflow-x: hidden;
         }
 
-        /* Neumorphic Shadows */
         .neu-pill {
             background: #eef3f8;
             box-shadow: 6px 6px 14px #c8d0d8, -6px -6px 14px #ffffff;
@@ -56,7 +55,6 @@
             box-shadow: 10px 10px 22px #c5cdd6, -10px -10px 22px #ffffff;
         }
 
-        /* Circular Rotating Border Loader around the Circle Card */
         .circle-spinner-ring {
             position: absolute;
             inset: -6px;
@@ -76,7 +74,6 @@
             100% { transform: rotate(360deg); }
         }
 
-        /* Pop-in animation for Success Checkmark */
         @keyframes popScale {
             0% { transform: scale(0.4); opacity: 0; }
             70% { transform: scale(1.12); opacity: 1; }
@@ -86,7 +83,7 @@
             animation: popScale 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
         }
 
-        /* Smooth Marquee / News Ticker Animation */
+        /* Slow, Smooth News Ticker Animation (90s duration) */
         .ticker-wrap {
             overflow: hidden;
             white-space: nowrap;
@@ -98,9 +95,9 @@
         .ticker-move {
             display: inline-flex;
             align-items: center;
-            gap: 2.5rem;
+            gap: 3rem;
             padding-left: 100%;
-            animation: tickerScroll 38s linear infinite;
+            animation: tickerScroll 95s linear infinite;
         }
         .ticker-wrap:hover .ticker-move {
             animation-play-state: paused;
@@ -153,11 +150,12 @@
             </div>
         </div>
     </header>
-        <!-- Main Circular Neumorphic Card -->
+
+    <!-- Main Circular Neumorphic Card -->
     <main class="my-6 flex items-center justify-center w-full">
         <div id="circularCard" class="neu-circle-outer w-[345px] h-[345px] sm:w-[375px] sm:h-[375px] rounded-full flex flex-col items-center justify-center p-8 transition-all duration-300">
             
-            <!-- Rotating Circular Line (Hidden until Sign In clicked) -->
+            <!-- Rotating Circular Line -->
             <div id="spinnerRing" class="circle-spinner-ring hidden"></div>
 
             <!-- VIEW 1: LOGIN FORM -->
@@ -181,7 +179,6 @@
                 </div>
 
                 <form id="loginForm" class="w-full space-y-2.5">
-                    <!-- Mobile or Gmail Input -->
                     <div>
                         <label id="identifierLabel" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 ml-3 mb-1">
                             MOBILE NUMBER
@@ -190,7 +187,6 @@
                             class="neu-input w-full px-4 py-2.5 rounded-full text-xs font-semibold text-slate-700 placeholder-slate-400 focus:outline-none">
                     </div>
 
-                    <!-- Password Input with Eye Toggle -->
                     <div>
                         <label id="passwordLabel" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 ml-3 mb-1">
                             PASSWORD
@@ -204,7 +200,6 @@
                         </div>
                     </div>
 
-                    <!-- Sign In Button -->
                     <div class="pt-1">
                         <button type="submit" id="signInBtn"
                             class="neu-btn w-full py-2.5 rounded-full text-xs font-extrabold uppercase tracking-wider text-slate-800 hover:text-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed">
@@ -213,7 +208,7 @@
                     </div>
                 </form>
 
-                <!-- Bottom Links: Forgot? & Register Here -->
+                                <!-- Bottom Links -->
                 <div class="w-full flex items-center justify-between px-3 mt-3.5 text-xs font-semibold">
                     <button type="button" id="forgotLink" onclick="openForgotModal()" class="text-slate-500 hover:text-slate-800 transition">
                         Forgot?
@@ -247,7 +242,7 @@
         </p>
     </footer>
 
-    <!-- FORGOT PASSWORD MODAL (Email Link & Phone OTP) -->
+    <!-- FORGOT PASSWORD MODAL -->
     <div id="forgotModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
         <div class="bg-[#eef3f8] border border-white rounded-3xl max-w-sm w-full p-6 shadow-2xl">
             <div class="flex items-center justify-between mb-4">
@@ -257,7 +252,6 @@
                 </button>
             </div>
 
-            <!-- Tabs -->
             <div class="grid grid-cols-2 gap-2 p-1 rounded-full neu-input mb-4">
                 <button type="button" id="tabEmail" onclick="switchRecoveryTab('email')" class="py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white shadow">
                     Gmail Reset
@@ -269,7 +263,6 @@
 
             <div id="modalStatus" class="hidden mb-3 p-2.5 rounded-xl text-xs font-medium text-center"></div>
 
-            <!-- Gmail Reset Form -->
             <div id="emailResetBox" class="space-y-3">
                 <p class="text-xs text-slate-500">Enter your registered Gmail to receive a password reset link.</p>
                 <input type="email" id="resetEmailInput" placeholder="example@gmail.com"
@@ -279,7 +272,6 @@
                 </button>
             </div>
 
-            <!-- Phone OTP Form -->
             <div id="phoneResetBox" class="hidden space-y-3">
                 <p class="text-xs text-slate-500">Enter registered mobile with country code (e.g., +923001234567).</p>
                 <input type="tel" id="resetPhoneInput" placeholder="+923001234567"
@@ -300,7 +292,7 @@
         </div>
     </div>
 
-        <!-- REGISTER MODAL -->
+    <!-- REGISTER MODAL -->
     <div id="registerModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
         <div class="bg-[#eef3f8] border border-white rounded-3xl max-w-sm w-full p-6 shadow-2xl">
             <div class="flex items-center justify-between mb-4">
@@ -329,6 +321,9 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
         import { 
             getAuth, 
+            setPersistence,
+            browserLocalPersistence,
+            onAuthStateChanged,
             signInWithEmailAndPassword, 
             createUserWithEmailAndPassword,
             sendPasswordResetEmail,
@@ -343,14 +338,11 @@
             collection, 
             query, 
             where, 
-            getDocs,
-            orderBy,
-            limit,
-            onSnapshot
+            getDocs
         } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
         import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-        // 1. Your Live Firebase Configuration
+        // 1. Live Firebase Configuration
         const firebaseConfig = {
             apiKey: "AIzaSyC5WDKiPz7wLuducqfp5MckEM1-7Wrz5tY",
             authDomain: "volt-wealth-app.firebaseapp.com",
@@ -367,40 +359,38 @@
         const db = getFirestore(app);
         const rtdb = getDatabase(app);
 
-        // 2. Redirect URLs (Silent Admin Detection)
-        // Admin email Firestore میں 'admins' کلیکشن یا 'users' ڈاکومنٹ میں role: "admin" / "ceo" یا settings/admin سے خودکار چیک ہوگی
+        // Enforce Permanent Local Session Persistence (stays logged in until explicit Logout)
+        await setPersistence(auth, browserLocalPersistence);
+
         const ADMIN_PAGE_URL = "ceo-dashboard.html";
         const USER_PAGE_URL = "dashboard.html";
 
-        // 3. Live News Ticker Data (Deposits, Withdrawals, Plans, Lucky Spin Rewards)
+        // 2. Live News Ticker Data in Dollars ($ USDT)
         const defaultTickerItems = [
-            "💰 Kamran A. (0304***891) deposited Rs. 15,000 via JazzCash",
-            "🏦 Ayesha K. (0312***402) withdrew Rs. 8,400 successfully",
-            "🚀 Zubair M. (0345***719) activated VIP Institutional Plan-3",
-            "🎡 Bilal R. (0300***115) spun Lucky Wheel & won Rs. 1,500 Bonus!",
-            "💰 Tariq H. (0321***634) deposited Rs. 25,000 via EasyPaisa",
-            "🏦 Sanaullah (0333***920) withdrew Rs. 12,200 instantly",
-            "🎡 Usman G. (0308***551) won Rs. 500 Cash Reward in Daily Spin!",
-            "🚀 Nadia S. (0315***278) upgraded to Smart Yield Pro Plan"
+            "💵 Kamran A. (0304***891) deposited $150.00 USDT",
+            "🏦 Ayesha K. (0312***402) withdrew $85.50 USDT successfully",
+            "🚀 Zubair M. (0345***719) activated VIP Institutional Plan-3 ($300)",
+            "🎡 Bilal R. (0300***115) spun Lucky Wheel & won $15.00 Bonus!",
+            "💵 Tariq H. (0321***634) deposited $250.00 USDT",
+            "🏦 Sanaullah (0333***920) withdrew $120.00 USDT instantly",
+            "🎡 Usman G. (0308***551) won $5.00 USDT Reward in Daily Spin!",
+            "🚀 Nadia S. (0315***278) upgraded to Smart Yield Pro Plan ($500)"
         ];
 
         function renderTicker(items) {
             const container = document.getElementById("newsTickerContent");
             if (!container) return;
-            // Repeat list twice for seamless continuous loop
             const combined = [...items, ...items];
             container.innerHTML = combined.map(text => `
-                <span class="inline-flex items-center gap-1.5">
+                <span class="inline-flex items-center gap-2">
                     <span class="text-slate-700">${text}</span>
                     <span class="text-emerald-500 font-bold">•</span>
                 </span>
             `).join("");
         }
 
-        // Load default items immediately
         renderTicker(defaultTickerItems);
 
-        // Also listen to Firebase Realtime DB 'live_ticker' or Firestore 'activities' if configured
         try {
             const tickerRef = ref(rtdb, 'live_ticker');
             onValue(tickerRef, (snapshot) => {
@@ -412,7 +402,49 @@
             });
         } catch (_) {}
 
-        // 4. Silent Background Security (3 Attempts Lockout)
+        // Helper: Silently verify if logged-in user is Admin/CEO
+        async function checkIsAdminUser(user) {
+            const email = (user.email || "").toLowerCase();
+            try {
+                const userDoc = await getDoc(doc(db, "users", user.uid));
+                if (userDoc.exists()) {
+                    const data = userDoc.data();
+                    if (data.role === "admin" || data.role === "ceo" || data.isAdmin === true) {
+                        return true;
+                    }
+                }
+                const adminByUid = await getDoc(doc(db, "admins", user.uid));
+                if (adminByUid.exists()) return true;
+
+                const adminByEmail = await getDoc(doc(db, "admins", email));
+                if (adminByEmail.exists()) return true;
+
+                const configDoc = await getDoc(doc(db, "settings", "admin"));
+                if (configDoc.exists()) {
+                    const cfg = configDoc.data();
+                    if ((cfg.email && cfg.email.toLowerCase() === email) || 
+                        (cfg.adminEmail && cfg.adminEmail.toLowerCase() === email)) {
+                        return true;
+                    }
+                }
+            } catch (e) {
+                console.warn("Role check:", e.message);
+            }
+            return false;
+        }
+
+        // Auto-Redirect if User is ALREADY Logged In (Persistent Session)
+        let isSubmittingLogin = false;
+        onAuthStateChanged(auth, async (user) => {
+            if (user && !isSubmittingLogin) {
+                localStorage.setItem("_vw_active_uid", user.uid);
+                localStorage.setItem("_vw_active_email", user.email || "");
+                const isAdmin = await checkIsAdminUser(user);
+                window.location.replace(isAdmin ? ADMIN_PAGE_URL : USER_PAGE_URL);
+            }
+        });
+
+        // 3. Silent Background Security (3 Attempts Lockout)
         const MAX_TRIES = 3;
         const GUARD_KEY = "_vw_session_lock_state";
 
@@ -449,7 +481,6 @@
 
         checkIfLocked();
 
-        // 5. Trigger Confetti Burst + Success Checkmark + Redirect
         function triggerSuccessSequence(redirectUrl) {
             const spinner = document.getElementById("spinnerRing");
             const loginView = document.getElementById("loginView");
@@ -470,11 +501,10 @@
             }
 
             setTimeout(() => {
-                window.location.href = redirectUrl;
-            }, 1600);
+                window.location.replace(redirectUrl);
+            }, 1500);
         }
 
-        // Helper: Normalize Pakistani phone formats (0300... <-> +92300...)
         function getPhoneVariants(raw) {
             const cleaned = raw.replace(/\s+/g, '');
             const variants = [cleaned];
@@ -486,46 +516,12 @@
             return variants;
         }
 
-        // Helper: Silently verify if logged-in user is Admin/CEO from Firestore/RTDB
-        async function checkIsAdminUser(user) {
-            const email = (user.email || "").toLowerCase();
-            try {
-                // Check 1: users/{uid} document role
-                const userDoc = await getDoc(doc(db, "users", user.uid));
-                if (userDoc.exists()) {
-                    const data = userDoc.data();
-                    if (data.role === "admin" || data.role === "ceo" || data.isAdmin === true) {
-                        return true;
-                    }
-                }
-
-                // Check 2: admins/{uid} or admins/{email}
-                const adminByUid = await getDoc(doc(db, "admins", user.uid));
-                if (adminByUid.exists()) return true;
-
-                const adminByEmail = await getDoc(doc(db, "admins", email));
-                if (adminByEmail.exists()) return true;
-
-                // Check 3: settings/adminConfig or config/admin document storing adminEmail
-                const configDoc = await getDoc(doc(db, "settings", "admin"));
-                if (configDoc.exists()) {
-                    const cfg = configDoc.data();
-                    if ((cfg.email && cfg.email.toLowerCase() === email) || 
-                        (cfg.adminEmail && cfg.adminEmail.toLowerCase() === email)) {
-                        return true;
-                    }
-                }
-            } catch (e) {
-                console.warn("Role check note:", e.message);
-            }
-            return false;
-        }
-
-               // 6. Handle Login Submission (Supports both Mobile & Gmail + Silent Admin)
+        // 4. Handle Login Submission
         document.getElementById("loginForm").addEventListener("submit", async (e) => {
             e.preventDefault();
             if (checkIfLocked()) return;
 
+            isSubmittingLogin = true;
             const mode = document.querySelector('input[name="loginMode"]:checked').value;
             const identifier = document.getElementById("identifierInput").value.trim();
             const password = document.getElementById("passwordInput").value;
@@ -539,7 +535,6 @@
             try {
                 let emailToLogin = identifier;
 
-                // If user selected Mobile Number, find linked Gmail from Firestore 'users' collection
                 if (mode === "mobile") {
                     const phoneVariants = getPhoneVariants(identifier);
                     const q = query(collection(db, "users"), where("mobile", "in", phoneVariants));
@@ -550,19 +545,17 @@
                     emailToLogin = snap.docs[0].data().email;
                 }
 
-                // Sign in via Firebase Auth
                 const cred = await signInWithEmailAndPassword(auth, emailToLogin, password);
 
-                // Reset failed attempts on success
                 window.unlockSessionGuard();
+                localStorage.setItem("_vw_active_uid", cred.user.uid);
+                localStorage.setItem("_vw_active_email", cred.user.email || "");
 
-                // Silently check if this account is the stored Admin/CEO
                 const isAdmin = await checkIsAdminUser(cred.user);
-
-                // Play Confetti + Success Checkmark + Redirect
                 triggerSuccessSequence(isAdmin ? ADMIN_PAGE_URL : USER_PAGE_URL);
 
             } catch (err) {
+                isSubmittingLogin = false;
                 spinner.classList.add("hidden");
                 const st = getGuardState();
                 st.count += 1;
@@ -581,9 +574,10 @@
             }
         });
 
-        // 7. Register New User (Stores Mobile + Gmail mapping in Firestore)
+        // 5. Register New User
         document.getElementById("registerForm").addEventListener("submit", async (e) => {
             e.preventDefault();
+            isSubmittingLogin = true;
             const mobile = document.getElementById("regMobile").value.trim();
             const email = document.getElementById("regEmail").value.trim().toLowerCase();
             const pass = document.getElementById("regPassword").value;
@@ -600,17 +594,21 @@
                 });
 
                 statusEl.className = "mb-3 p-2.5 rounded-xl text-xs font-semibold text-center bg-emerald-100 text-emerald-700";
-                statusEl.textContent = "Account created! You can now sign in.";
+                statusEl.textContent = "Account created! Redirecting...";
                 statusEl.classList.remove("hidden");
-                setTimeout(() => closeModal('registerModal'), 1500);
+                setTimeout(() => {
+                    closeModal('registerModal');
+                    triggerSuccessSequence(USER_PAGE_URL);
+                }, 1200);
             } catch (err) {
+                isSubmittingLogin = false;
                 statusEl.className = "mb-3 p-2.5 rounded-xl text-xs font-semibold text-center bg-red-100 text-red-700";
                 statusEl.textContent = err.message;
                 statusEl.classList.remove("hidden");
             }
         });
 
-        // 8. Forgot Password via Gmail Link
+        // 6. Forgot Password via Gmail Link
         window.handleEmailReset = async function() {
             const email = document.getElementById("resetEmailInput").value.trim();
             const statusEl = document.getElementById("modalStatus");
@@ -629,7 +627,7 @@
             }
         };
 
-        // 9. Forgot Password via Phone OTP
+        // 7. Forgot Password via Phone OTP
         let confirmationResult = null;
         window.handleSendOTP = async function() {
             const phone = document.getElementById("resetPhoneInput").value.trim();
@@ -735,7 +733,7 @@
             }
         };
 
-            function changeLanguage(lang) {
+        function changeLanguage(lang) {
             currentLang = lang;
             const t = translations[lang];
             document.getElementById("loginTitle").textContent = t.loginTitle;

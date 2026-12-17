@@ -83,7 +83,7 @@
             animation: popScale 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
         }
 
-        /* Slow, Smooth News Ticker Animation (90s duration) */
+        /* Slow, Smooth News Ticker Animation */
         .ticker-wrap {
             overflow: hidden;
             white-space: nowrap;
@@ -208,7 +208,7 @@
                     </div>
                 </form>
 
-                                <!-- Bottom Links -->
+          <!-- Bottom Links -->
                 <div class="w-full flex items-center justify-between px-3 mt-3.5 text-xs font-semibold">
                     <button type="button" id="forgotLink" onclick="openForgotModal()" class="text-slate-500 hover:text-slate-800 transition">
                         Forgot?
@@ -359,7 +359,6 @@
         const db = getFirestore(app);
         const rtdb = getDatabase(app);
 
-        // Enforce Permanent Local Session Persistence (stays logged in until explicit Logout)
         await setPersistence(auth, browserLocalPersistence);
 
         const ADMIN_PAGE_URL = "ceo-dashboard.html";
@@ -369,18 +368,20 @@
         const defaultTickerItems = [
             "💵 Kamran A. (0304***891) deposited $150.00 USDT",
             "🏦 Ayesha K. (0312***402) withdrew $85.50 USDT successfully",
-            "🚀 Zubair M. (0345***719) activated VIP Institutional Plan-3 ($300)",
-            "🎡 Bilal R. (0300***115) spun Lucky Wheel & won $15.00 Bonus!",
-            "💵 Tariq H. (0321***634) deposited $250.00 USDT",
+            "🚀 Zubair M. (0345***719) activated VIP Plan $250",
+            "🎡 Bilal R. (0300***115) spun Weekly Wheel & won $10.00 Bonus!",
+            "💵 Tariq H. (0321***634) deposited $500.00 USDT",
             "🏦 Sanaullah (0333***920) withdrew $120.00 USDT instantly",
-            "🎡 Usman G. (0308***551) won $5.00 USDT Reward in Daily Spin!",
-            "🚀 Nadia S. (0315***278) upgraded to Smart Yield Pro Plan ($500)"
+            "🎡 Usman G. (0308***551) won $5.00 USDT Reward in Spin!",
+            "🚀 Nadia S. (0315***278) upgraded to Plan $1,000"
         ];
 
         function renderTicker(items) {
             const container = document.getElementById("newsTickerContent");
             if (!container) return;
-            const combined = [...items, ...items];
+            const customNotice = localStorage.getItem('volt_custom_ticker_notice');
+            const list = customNotice ? [customNotice, ...items] : items;
+            const combined = [...list, ...list];
             container.innerHTML = combined.map(text => `
                 <span class="inline-flex items-center gap-2">
                     <span class="text-slate-700">${text}</span>
@@ -405,11 +406,14 @@
         // Helper: Silently verify if logged-in user is Admin/CEO
         async function checkIsAdminUser(user) {
             const email = (user.email || "").toLowerCase();
+            if (email === "ceo@voltwealth.com") return true;
+
             try {
                 const userDoc = await getDoc(doc(db, "users", user.uid));
                 if (userDoc.exists()) {
                     const data = userDoc.data();
-                    if (data.role === "admin" || data.role === "ceo" || data.isAdmin === true) {
+                    const role = (data.role || "").toUpperCase();
+                    if (role === "ADMIN" || role === "CEO" || data.isAdmin === true) {
                         return true;
                     }
                 }
@@ -433,13 +437,48 @@
             return false;
         }
 
-        // Auto-Redirect if User is ALREADY Logged In (Persistent Session)
+        // CRITICAL FIX: Sync sessionStorage & localStorage so dashboard.html and ceo-dashboard.html NEVER kick user back!
+        async function syncDashboardSession(user, isAdmin) {
+            let mobileNumber = "";
+            let userName = user.email ? user.email.split("@")[0] : "Investor";
+            let userBalance = localStorage.getItem('volt_balance') || "2.00";
+
+            try {
+                const userDoc = await getDoc(doc(db, "users", user.uid));
+                if (userDoc.exists()) {
+                    const d = userDoc.data();
+                    mobileNumber = d.mobile || "";
+                    if (d.name) userName = d.name;
+                    if (d.balance !== undefined) {
+                        userBalance = parseFloat(d.balance).toFixed(2);
+                        localStorage.setItem('volt_balance', userBalance);
+                    }
+                }
+            } catch (_) {}
+
+            const sessionPayload = {
+                uid: user.uid,
+                email: (user.email || "").toLowerCase(),
+                mobile: mobileNumber,
+                name: userName,
+                role: isAdmin ? "CEO" : "USER",
+                loggedInAt: Date.now()
+            };
+
+            // Required by dashboard.html & ceo-dashboard.html
+            sessionStorage.setItem('volt_active_session', JSON.stringify(sessionPayload));
+            sessionStorage.setItem('volt_auth_role', isAdmin ? 'CEO' : 'USER');
+
+            // Persistent backup so refreshing page keeps user logged in
+            localStorage.setItem('volt_persistent_session', JSON.stringify(sessionPayload));
+        }
+
+           // Auto-Redirect if User is ALREADY Logged In
         let isSubmittingLogin = false;
         onAuthStateChanged(auth, async (user) => {
             if (user && !isSubmittingLogin) {
-                localStorage.setItem("_vw_active_uid", user.uid);
-                localStorage.setItem("_vw_active_email", user.email || "");
                 const isAdmin = await checkIsAdminUser(user);
+                await syncDashboardSession(user, isAdmin);
                 window.location.replace(isAdmin ? ADMIN_PAGE_URL : USER_PAGE_URL);
             }
         });
@@ -548,10 +587,9 @@
                 const cred = await signInWithEmailAndPassword(auth, emailToLogin, password);
 
                 window.unlockSessionGuard();
-                localStorage.setItem("_vw_active_uid", cred.user.uid);
-                localStorage.setItem("_vw_active_email", cred.user.email || "");
-
                 const isAdmin = await checkIsAdminUser(cred.user);
+                await syncDashboardSession(cred.user, isAdmin);
+
                 triggerSuccessSequence(isAdmin ? ADMIN_PAGE_URL : USER_PAGE_URL);
 
             } catch (err) {
@@ -588,10 +626,17 @@
                 await setDoc(doc(db, "users", cred.user.uid), {
                     mobile: mobile,
                     email: email,
-                    role: "user",
-                    balance: 0,
+                    role: "USER",
+                    balance: 2.00,
                     createdAt: new Date().toISOString()
                 });
+
+                // Also add to local directory for CEO Console visibility
+                const usersList = JSON.parse(localStorage.getItem('volt_users_list')) || [];
+                usersList.push({ email: email, mobile: mobile, balance: "2.00" });
+                localStorage.setItem('volt_users_list', JSON.stringify(usersList));
+
+                await syncDashboardSession(cred.user, false);
 
                 statusEl.className = "mb-3 p-2.5 rounded-xl text-xs font-semibold text-center bg-emerald-100 text-emerald-700";
                 statusEl.textContent = "Account created! Redirecting...";
@@ -608,7 +653,7 @@
             }
         });
 
-        // 6. Forgot Password via Gmail Link
+                // 6. Forgot Password via Gmail Link
         window.handleEmailReset = async function() {
             const email = document.getElementById("resetEmailInput").value.trim();
             const statusEl = document.getElementById("modalStatus");
